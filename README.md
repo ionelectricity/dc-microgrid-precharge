@@ -4,18 +4,17 @@
 ![Standard](https://img.shields.io/badge/C-C99%2F11-orange.svg)
 ![Status](https://img.shields.io/badge/Status-Active-brightgreen.svg)
 
-A hardware-agnostic, ANSI C (C99/C11) implementation of the **VDE SPEC 90037 V1.0** (Table 9.1) Pre-Charge State Machine for DC Microgrids. 
+An industrial-grade, hardware-agnostic, ANSI C implementation of the **VDE SPEC 90037 V1.0** (Table 9.1) Pre-Charge State Machine for DC Microgrids. 
 
 This library provides the core logic required to safely connect capacitive DC loads to an active DC microgrid, mitigating inrush currents while protecting equipment against overvoltage, undervoltage, and overcurrent conditions.
 
 ## 🚀 Features
 * **100% Hardware Agnostic:** Uses an Input/Output Context Struct pattern. It contains zero hardware-specific code (no direct register access, no timers).
+* **Industrial Safe-Resets:** Rejects Modbus reset commands if physical grid fault conditions (e.g., overvoltage) are still present, preventing rapid bounce-loops.
+* **Active Discharging:** Implements VDE Section 9.9 requirements, automatically engaging an active dump resistor when breakers are open.
 * **Universal Portability:** Drop the `.c` and `.h` files into any MCU project (TI MSPM0, STM32, ESP32, NXP, Arduino) and compile.
-* **Standards Compliant:** Implements the exact states, transitions, and timing constraints defined in VDE SPEC 90037 V1.0.
 
 ## 📊 State Machine Diagram
-
-The controller implements the following standard logic:
 
 ```mermaid
 stateDiagram-v2
@@ -39,10 +38,10 @@ stateDiagram-v2
 
     State5_ErrorVoltage --> State0_NotReady : Reset Cmd
     State6_ErrorCurrentPre --> State0_NotReady : Reset Cmd
-    State7_ErrorUnderVolt --> State0_NotReady : Reset Cmd
-    State8_ErrorOverVolt --> State0_NotReady : Reset Cmd
+    State7_ErrorUnderVolt --> State0_NotReady : Reset Cmd (if Ua >= Umin)
+    State8_ErrorOverVolt --> State0_NotReady : Reset Cmd (if Ua < Umax)
     State9_ErrorOverCurr --> State0_NotReady : Reset Cmd
-    State10_ErrorOverTemp --> State0_NotReady : Reset Cmd
+    State10_ErrorOverTemp --> State0_NotReady : Reset Cmd (if Temp < Tmax)
 ```
 
 ## 🛠 How to Use (Integration Guide)
@@ -88,6 +87,7 @@ int main(void) {
         // 5. Drive Hardware Outputs (Relays/Contactors)
         Set_Precharge_Relay_GPIO(fsm.sv_breaker_closed);
         Set_Main_Contactor_GPIO(fsm.se_breaker_closed);
+        Set_Active_Discharge_GPIO(fsm.active_discharge_on);
         
         delay_ms(10); 
     }
