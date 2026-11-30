@@ -7,6 +7,8 @@ void vde_fsm_init(vde_context_t *ctx) {
     
     ctx->cmd_start_precharge = false;
     ctx->cmd_reset_fault = false;
+    ctx->cmd_disconnect = false;
+    ctx->inhibit_precharge = false;
     
     ctx->sv_breaker_closed = false;
     ctx->se_breaker_closed = false;
@@ -45,6 +47,20 @@ void vde_fsm_tick(vde_context_t *ctx) {
     }
 
     // =========================================================================
+    // OPERATIONAL DISCONNECT (e.g., load shedding, see vde_droop.h)
+    // Faults above take precedence. The sector only comes back through the
+    // full Table 9.1 sequence: state 0 -> 1 (T1) -> 2 (pre-charge) -> 3 -> 4.
+    // =========================================================================
+    if (ctx->cmd_disconnect) {
+        ctx->cmd_disconnect = false; // Consume command in every state
+        if (ctx->state == VDE_STATE_2_PRECHARGING ||
+            ctx->state == VDE_STATE_3_MAIN_CHARGING ||
+            ctx->state == VDE_STATE_4_NORMAL_OP) {
+            ctx->state = VDE_STATE_0_NOT_READY;
+        }
+    }
+
+    // =========================================================================
     // VDE SPEC 90037 TABLE 9.1 STATE MACHINE
     // =========================================================================
     switch (ctx->state) {
@@ -68,6 +84,9 @@ void vde_fsm_tick(vde_context_t *ctx) {
             if (ctx->Ua < ctx->thresh_Umin) {
                 ctx->state = VDE_STATE_0_NOT_READY;
             } 
+            else if (ctx->inhibit_precharge) {
+                ctx->timer_start_ms = ctx->current_tick_ms; // T1 runs in full once the inhibit clears
+            }
             else if (ctx->cmd_start_precharge && elapsed_ms >= ctx->timeout_T1_ms) {
                 ctx->state = VDE_STATE_2_PRECHARGING;
                 ctx->timer_start_ms = ctx->current_tick_ms; 
