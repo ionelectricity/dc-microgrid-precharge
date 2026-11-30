@@ -14,7 +14,7 @@ endif()
 include_directories(include)
 
 # Create a library from your source code
-add_library(vde_precharge src/vde_precharge_fsm.c)
+add_library(vde_precharge src/vde_precharge_fsm.c src/vde_droop.c)
 
 # Build the example executable
 add_executable(example_sim examples/example_main.c)
@@ -28,3 +28,7 @@ enable_testing()
 add_executable(test_fsm tests/test_fsm.c)
 target_link_libraries(test_fsm vde_precharge)
 add_test(NAME fsm COMMAND test_fsm)
+
+add_executable(test_droop tests/test_droop.c)
+target_link_libraries(test_droop vde_precharge)
+add_test(NAME droop COMMAND test_droop)
