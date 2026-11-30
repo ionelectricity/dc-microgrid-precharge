@@ -1,28 +1,5 @@
 #include "vde_droop.h"
 
-// =============================================================================
-// VDE SPEC 90037 TABLE 7.2: operating state by voltage band (rows B1..B7) and
-// time spent in that band (columns S1 < 50us, S2 50us..1ms, S3a 1ms..5s,
-// S3b 5s..60s, S4 > 60s). Cells the table colours but does not label continue
-// the state to their left (B1/S4 = A1, B6 and B7 = A7).
-// =============================================================================
-static const vde_opstate_t vde_opstate_table[7][5] = {
-    /* B1 */ { VDE_OPSTATE_A4_ABNORMAL,   VDE_OPSTATE_A2_UNDERVOLTAGE, VDE_OPSTATE_A1_BLACKOUT,
-               VDE_OPSTATE_A1_BLACKOUT,   VDE_OPSTATE_A1_BLACKOUT },
-    /* B2 */ { VDE_OPSTATE_A4_ABNORMAL,   VDE_OPSTATE_A4_ABNORMAL,     VDE_OPSTATE_A2_UNDERVOLTAGE,
-               VDE_OPSTATE_A2_UNDERVOLTAGE, VDE_OPSTATE_A2_UNDERVOLTAGE },
-    /* B3 */ { VDE_OPSTATE_A3_NORMAL,     VDE_OPSTATE_A3_NORMAL,       VDE_OPSTATE_A3_NORMAL,
-               VDE_OPSTATE_A3_NORMAL,     VDE_OPSTATE_A3_NORMAL },
-    /* B4 */ { VDE_OPSTATE_A3_NORMAL,     VDE_OPSTATE_A3_NORMAL,       VDE_OPSTATE_A3_NORMAL,
-               VDE_OPSTATE_A4_ABNORMAL,   VDE_OPSTATE_A5_OVERVOLTAGE },
-    /* B5 */ { VDE_OPSTATE_A4_ABNORMAL,   VDE_OPSTATE_A5_OVERVOLTAGE,  VDE_OPSTATE_A5_OVERVOLTAGE,
-               VDE_OPSTATE_A7_PROHIBITED, VDE_OPSTATE_A7_PROHIBITED },
-    /* B6 */ { VDE_OPSTATE_A6_OVP_ACTIVE, VDE_OPSTATE_A7_PROHIBITED,   VDE_OPSTATE_A7_PROHIBITED,
-               VDE_OPSTATE_A7_PROHIBITED, VDE_OPSTATE_A7_PROHIBITED },
-    /* B7 */ { VDE_OPSTATE_A7_PROHIBITED, VDE_OPSTATE_A7_PROHIBITED,   VDE_OPSTATE_A7_PROHIBITED,
-               VDE_OPSTATE_A7_PROHIBITED, VDE_OPSTATE_A7_PROHIBITED }
-};
-
 // Longest time in band that still matters (S4 is "> 60 s")
 #define VDE_BAND_TIME_SAT_MS 60001u
 
@@ -148,6 +125,28 @@ vde_band_t vde_droop_band(const vde_droop_t *d, float u) {
 }
 
 vde_opstate_t vde_droop_opstate(vde_band_t band, uint32_t time_in_band_ms) {
+    // =========================================================================
+    // VDE SPEC 90037 TABLE 7.2: operating state by voltage band (rows B1..B7)
+    // and time spent in that band (columns S1 < 50us, S2 50us..1ms,
+    // S3a 1ms..5s, S3b 5s..60s, S4 > 60s). Cells the table colours but does
+    // not label continue the state to their left (B1/S4 = A1, B6 and B7 = A7).
+    // =========================================================================
+    static const vde_opstate_t table[7][5] = {
+        /* B1 */ { VDE_OPSTATE_A4_ABNORMAL,   VDE_OPSTATE_A2_UNDERVOLTAGE, VDE_OPSTATE_A1_BLACKOUT,
+                   VDE_OPSTATE_A1_BLACKOUT,   VDE_OPSTATE_A1_BLACKOUT },
+        /* B2 */ { VDE_OPSTATE_A4_ABNORMAL,   VDE_OPSTATE_A4_ABNORMAL,     VDE_OPSTATE_A2_UNDERVOLTAGE,
+                   VDE_OPSTATE_A2_UNDERVOLTAGE, VDE_OPSTATE_A2_UNDERVOLTAGE },
+        /* B3 */ { VDE_OPSTATE_A3_NORMAL,     VDE_OPSTATE_A3_NORMAL,       VDE_OPSTATE_A3_NORMAL,
+                   VDE_OPSTATE_A3_NORMAL,     VDE_OPSTATE_A3_NORMAL },
+        /* B4 */ { VDE_OPSTATE_A3_NORMAL,     VDE_OPSTATE_A3_NORMAL,       VDE_OPSTATE_A3_NORMAL,
+                   VDE_OPSTATE_A4_ABNORMAL,   VDE_OPSTATE_A5_OVERVOLTAGE },
+        /* B5 */ { VDE_OPSTATE_A4_ABNORMAL,   VDE_OPSTATE_A5_OVERVOLTAGE,  VDE_OPSTATE_A5_OVERVOLTAGE,
+                   VDE_OPSTATE_A7_PROHIBITED, VDE_OPSTATE_A7_PROHIBITED },
+        /* B6 */ { VDE_OPSTATE_A6_OVP_ACTIVE, VDE_OPSTATE_A7_PROHIBITED,   VDE_OPSTATE_A7_PROHIBITED,
+                   VDE_OPSTATE_A7_PROHIBITED, VDE_OPSTATE_A7_PROHIBITED },
+        /* B7 */ { VDE_OPSTATE_A7_PROHIBITED, VDE_OPSTATE_A7_PROHIBITED,   VDE_OPSTATE_A7_PROHIBITED,
+                   VDE_OPSTATE_A7_PROHIBITED, VDE_OPSTATE_A7_PROHIBITED }
+    };
     vde_opstate_t state;
     uint32_t col;
 
@@ -167,8 +166,8 @@ vde_opstate_t vde_droop_opstate(vde_band_t band, uint32_t time_in_band_ms) {
         col = 4u;                   // S4
     }
 
-    if (band >= VDE_BAND_1_BLACKOUT && band <= VDE_BAND_7_FORBIDDEN) {
-        state = vde_opstate_table[(uint32_t)band - 1u][col];
+    if ((band >= VDE_BAND_1_BLACKOUT) && (band <= VDE_BAND_7_FORBIDDEN)) {
+        state = table[(uint32_t)band - 1u][col];
     }
     else {
         state = VDE_OPSTATE_A7_PROHIBITED; // Unknown band: assume the worst
@@ -181,7 +180,7 @@ void vde_droop_load_limits(const vde_droop_t *d, float u, float *i_sink_max, flo
     float source = 0.0f;
 
     // VDE 10.3.5 / Figure 10.11: no current at all outside Umin < u < Umax
-    if (u > d->load_Umin && u < d->load_Umax) {
+    if ((u > d->load_Umin) && (u < d->load_Umax)) {
         sink = d->load_Imax;
         source = d->load_Imin;
 
@@ -193,6 +192,9 @@ void vde_droop_load_limits(const vde_droop_t *d, float u, float *i_sink_max, flo
             else if (u < d->load_US_full) {
                 sink = d->load_Imax * (u - d->load_US) / (d->load_US_full - d->load_US);
             }
+            else {
+                // Full consumption limit
+            }
 
             // Figure 10.12: feed-back limit falls with slope GQ from Imin to 0 at UQ
             if (u >= d->load_UQ) {
@@ -200,6 +202,9 @@ void vde_droop_load_limits(const vde_droop_t *d, float u, float *i_sink_max, flo
             }
             else if (u > d->load_UQ_full) {
                 source = d->load_Imin * (d->load_UQ - u) / (d->load_UQ - d->load_UQ_full);
+            }
+            else {
+                // Full feed-back limit
             }
         }
     }
@@ -211,11 +216,11 @@ void vde_droop_load_limits(const vde_droop_t *d, float u, float *i_sink_max, flo
 // Figure 10.8 input filter (1 + s*TFZ) / (1 + s*TFN), backward Euler
 static float vde_droop_filter(vde_droop_t *d, float u, uint32_t now_ms) {
     float y = u;
-    float dt_s;
 
     if (d->filter_TFN_s > 0.0f) {
-        dt_s = (float)(now_ms - d->filter_tick_ms) * 0.001f;
-        y = (d->filter_TFN_s * d->u_filtered + d->filter_TFZ_s * (u - d->filter_in) + dt_s * u) /
+        uint32_t dt_ms = now_ms - d->filter_tick_ms;
+        float dt_s = (float)dt_ms * 0.001f;
+        y = ((d->filter_TFN_s * d->u_filtered) + (d->filter_TFZ_s * (u - d->filter_in)) + (dt_s * u)) /
             (d->filter_TFN_s + dt_s);
     }
     d->filter_in = u;
@@ -237,12 +242,15 @@ void vde_droop_tick(vde_droop_t *d, vde_context_t *fsm) {
     // =========================================================================
     // BAND AND OPERATING STATE (Table 7.1, Table 7.2)
     // =========================================================================
-    if (!d->started || band != d->band) {
+    if ((!d->started) || (band != d->band)) {
         d->band = band;
         d->band_start_ms = now;
     }
     else if ((now - d->band_start_ms) > VDE_BAND_TIME_SAT_MS) {
         d->band_start_ms = now - VDE_BAND_TIME_SAT_MS; // Saturate so the timer never wraps
+    }
+    else {
+        // Same band: time keeps running
     }
     d->opstate = vde_droop_opstate(band, now - d->band_start_ms);
 
@@ -294,7 +302,7 @@ void vde_droop_tick(vde_droop_t *d, vde_context_t *fsm) {
     }
     else if (d->shed_active && !connected) {
         // Recovered: above the hysteresis and inside the start window
-        if (u >= d->shed_U + d->shed_hyst_U && u >= d->start_Umin && u <= d->start_Umax) {
+        if ((u >= (d->shed_U + d->shed_hyst_U)) && (u >= d->start_Umin) && (u <= d->start_Umax)) {
             if (!d->high_active) {
                 d->high_active = true;
                 d->high_start_ms = now;

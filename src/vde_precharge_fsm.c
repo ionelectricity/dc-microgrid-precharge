@@ -53,9 +53,9 @@ void vde_fsm_tick(vde_context_t *ctx) {
     // =========================================================================
     if (ctx->cmd_disconnect) {
         ctx->cmd_disconnect = false; // Consume command in every state
-        if (ctx->state == VDE_STATE_2_PRECHARGING ||
-            ctx->state == VDE_STATE_3_MAIN_CHARGING ||
-            ctx->state == VDE_STATE_4_NORMAL_OP) {
+        if ((ctx->state == VDE_STATE_2_PRECHARGING) ||
+            (ctx->state == VDE_STATE_3_MAIN_CHARGING) ||
+            (ctx->state == VDE_STATE_4_NORMAL_OP)) {
             ctx->state = VDE_STATE_0_NOT_READY;
         }
     }
