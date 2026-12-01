@@ -31,6 +31,8 @@ typedef struct {
     // --- 2. COMMANDS ---
     bool cmd_start_precharge;   // Command to initiate pre-charge
     bool cmd_reset_fault;       // Command to clear fault states
+    bool cmd_disconnect;        // Command to open SV/SE in states 2-4 (restarts from state 0)
+    bool inhibit_precharge;     // While true, state 1 holds and restarts T1
 
     // --- 3. CONFIGURATION (VDE Thresholds) ---
     float thresh_U1;            // Voltage to enter WAITING state (e.g., 520V)

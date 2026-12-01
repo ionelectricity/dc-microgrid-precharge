@@ -2,7 +2,7 @@
 #include <stdbool.h>
 #include "vde_precharge_fsm.h"
 
-int main() {
+int main(void) {
     vde_context_t ctx;
     vde_fsm_init(&ctx);
 
