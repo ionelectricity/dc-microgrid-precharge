@@ -1,0 +1,3 @@
+[submodule "docs"]
+	path = docs
+	url = https://github.com/ionelectricity/dc-microgrid-precharge-docs.git
