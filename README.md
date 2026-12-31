@@ -1,16 +1,16 @@
 # VDE 90037 DC Microgrid Pre-Charge Controller
 
-![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)
+![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)
 ![Standard](https://img.shields.io/badge/C-C99%2F11-orange.svg)
 ![Status](https://img.shields.io/badge/Status-Active-brightgreen.svg)
 
-An industrial-grade, hardware-agnostic, ANSI C implementation of the **VDE SPEC 90037 V1.0** (Table 9.1) Pre-Charge State Machine for DC Microgrids. 
+A hardware-agnostic, ANSI C implementation of the **VDE SPEC 90037 V1.0** (Table 9.1) Pre-Charge State Machine for DC Microgrids. 
 
 This library provides the core logic required to safely connect capacitive DC loads to an active DC microgrid, mitigating inrush currents while protecting equipment against overvoltage, undervoltage, and overcurrent conditions.
 
 ## 🚀 Features
 * **100% Hardware Agnostic:** Uses an Input/Output Context Struct pattern. It contains zero hardware-specific code (no direct register access, no timers).
-* **Industrial Safe-Resets:** Rejects Modbus reset commands if physical grid fault conditions (e.g., overvoltage) are still present, preventing rapid bounce-loops.
+* **Safe Resets:** Rejects Modbus reset commands if physical grid fault conditions (e.g., overvoltage) are still present, preventing rapid bounce-loops.
 * **Active Discharging:** Implements VDE Section 9.9 requirements, automatically engaging an active dump resistor when breakers are open.
 * **Universal Portability:** Drop the `.c` and `.h` files into any MCU project (TI MSPM0, STM32, ESP32, NXP, Arduino) and compile.
 * **Droop Response:** Reads the bus voltage the way VDE SPEC 90037 uses it, as the signal of the grid's power balance: voltage bands (Table 7.1), operating states (Table 7.2), power limits for the connected drive (Section 10.3.5), and priority load shedding with reconnection through pre-charge. See [Droop Response](#-droop-response).
@@ -68,10 +68,10 @@ int main(void) {
     fsm.thresh_Imax    = 100.0f;  // A
     fsm.thresh_IVmax   = 10.0f;   // A
     fsm.thresh_Tmax    = 85.0f;   // C
-    fsm.thresh_delta_U = 15.0f;   // V
+    fsm.thresh_delta_U = 5.0f;    // V, see the note below
 
     fsm.timeout_T1_ms  = 5000;    // Wait 5s before allowing precharge
-    fsm.timeout_T2_ms  = 4000;    // Max 4s to precharge
+    fsm.timeout_T2_ms  = 3500;    // Max 3.5s to precharge, see the note below
     fsm.timeout_T3_ms  = 1000;    // Overlap SV and SE for 1s
     
     while(1) {
@@ -98,6 +98,13 @@ int main(void) {
     }
 }
 ```
+
+**Choosing ΔU and T2.** The suggested values in VDE SPEC 90037 Table 9.1 are ΔU = 15 V and T2 = 4 s. This example uses ΔU = 5 V and T2 = 3.5 s instead, for two reasons:
+
+* The timing condition T1 > T2 + T3 does not hold with the suggested values: with T1 = 5 s and T3 = 1 s, T2 = 4 s gives 5 s > 5 s, which is false. T2 = 3.5 s gives 5 s > 4.5 s.
+* ΔU is the voltage difference left across the main contact when it closes. A larger ΔU lets it close onto a larger inrush current, so 5 V is a safer margin than 15 V.
+
+Check both values against your own sector (capacitance, resistor and grid voltage) before use. The unit tests in `tests/test_fsm.c` deliberately run with the values suggested by the VDE, so they stay comparable with the specification.
 
 ## 📉 Droop Response
 
@@ -209,7 +216,7 @@ ctest --test-dir build --output-on-failure
 ```
 
 ## 📜 License
-This project is licensed under the GNU General Public License v3.0 (GPLv3) - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0) - see the [LICENSE](LICENSE) file for details.
 
 ## 🇪🇺 Acknowledgements
 This open-source component was developed as part of research into modular DC Microgrids for Small and Medium Enterprises (SMEs), funded by Norte 2030.

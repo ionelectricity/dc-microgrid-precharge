@@ -41,10 +41,10 @@ typedef struct {
     float thresh_Imax;          // Max current in normal operation
     float thresh_IVmax;         // Max current during pre-charging
     float thresh_Tmax;          // Max temperature of pre-charge resistor
-    float thresh_delta_U;       // Acceptable |Ua - Ub| to close main contactor (e.g., 15V)
+    float thresh_delta_U;       // Acceptable |Ua - Ub| to close main contactor (e.g., 5V)
     
     uint32_t timeout_T1_ms;     // Wait time before pre-charging allowed (e.g., 5000ms)
-    uint32_t timeout_T2_ms;     // Max duration allowed for pre-charging (e.g., 4000ms)
+    uint32_t timeout_T2_ms;     // Max duration allowed for pre-charging (e.g., 3500ms)
     uint32_t timeout_T3_ms;     // Main charging overlap time (e.g., 1000ms)
 
     // --- 4. INTERNAL STATE ---

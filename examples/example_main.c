@@ -13,10 +13,10 @@ int main(void) {
     ctx.thresh_Imax    = 100.0f;
     ctx.thresh_IVmax   = 10.0f;
     ctx.thresh_Tmax    = 85.0f;
-    ctx.thresh_delta_U = 15.0f;
+    ctx.thresh_delta_U = 5.0f;
 
     ctx.timeout_T1_ms  = 5000;
-    ctx.timeout_T2_ms  = 4000;
+    ctx.timeout_T2_ms  = 3500;
     ctx.timeout_T3_ms  = 1000;
 
     printf("Starting VDE 90037 Simulation...\n");
@@ -38,7 +38,7 @@ int main(void) {
 
         // Simulate capacitor charging physics
         if (ctx.state == VDE_STATE_2_PRECHARGING) {
-            ctx.Ub += 1.0f; // Voltage rises as it charges
+            ctx.Ub += 1.5f; // Voltage rises as it charges (reaches within dU of Ua in ~2.7 s, inside T2)
         }
 
         // --- Event Triggers ---
